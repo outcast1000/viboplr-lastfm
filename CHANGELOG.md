@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.11.7
+- The **Plays (Last.fm)** Now Playing item shows the Last.fm "as" mark in front of its text (Viboplr draws an icon before every Now Playing item). Older Viboplr versions show it as before.
+
 ## v1.11.6
 - The **Plays (Last.fm)** Now Playing item says it is a play count (`kind: "stat"`), so Viboplr styles it from that instead of by its id. Nothing changes on screen.
 
