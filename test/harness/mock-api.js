@@ -28,6 +28,8 @@ function makeMockApi(opts) {
   const backfills = [];
   const played = [];
   const storageWrites = [];
+  // What the plugin reported through api.account.set, in order.
+  const accountStates = [];
 
   const ok = function () { return Promise.resolve(null); };
   // What the plugin wrote, read back by later gets (opts.stored seeds it).
@@ -43,6 +45,7 @@ function makeMockApi(opts) {
     backfills,
     played,
     storageWrites,
+    accountStates,
     appVersion: "9.9.9",
     log: function () {},
     env: {
@@ -141,6 +144,10 @@ function makeMockApi(opts) {
       showNotification: function (message, options) { notifications.push({ message: message, kind: options && options.kind }); },
     },
   };
+  // opts.noAccount — a host without api.account (older desktop hosts).
+  if (!opts.noAccount) {
+    api.account = { set: function (state) { accountStates.push(JSON.parse(JSON.stringify(state))); } };
+  }
   return api;
 }
 

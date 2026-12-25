@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.12.0
+- Tells Viboplr who is connected (`contributes.account` + `api.account.set`), so the app can list your Last.fm account — name, profile picture, a link to your Last.fm page — under **Settings → Accounts** (and Vibo Mobile on its Accounts page), with Connect / Disconnect buttons that run this plugin's own. A session Last.fm rejects (error 9/14) shows there as expired, so you know to connect again. The picture comes from one `user.getInfo` call after connecting and is kept with the session. Connect / Disconnect stay in this plugin's settings too. Older Viboplr versions ignore all of this.
+
 ## v1.11.7
 - The **Plays (Last.fm)** Now Playing item shows the Last.fm "as" mark in front of its text (Viboplr draws an icon before every Now Playing item). Older Viboplr versions show it as before.
 
