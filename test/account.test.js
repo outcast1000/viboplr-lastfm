@@ -117,3 +117,49 @@ test("runs on a host without api.account", async () => {
   api.handlers.uiActions["lastfm-disconnect"]();
   await settle();
 });
+
+test("activate returns its start, so the host waits for the key and the session", async () => {
+  const api = makeMockApi({ fetch: lastfm(), session: { sessionKey: "sk", username: "alice", avatarUrl: AVATAR } });
+  const started = loadPlugin().activate(api);
+  assert.equal(typeof (started && started.then), "function");
+  await started;
+  assert.deepEqual(api.accountStates[0], { state: "signedIn", user: { name: "alice", url: "https://www.last.fm/user/alice", avatarUrl: AVATAR } });
+});
+
+test("Connect pressed while the key loads waits for it, never opening api_key=null", async () => {
+  const opened = [];
+  const waiting = [];
+  const giveKey = () => waiting.forEach((r) => r("test-key"));
+  const api = makeMockApi({ fetch: lastfm() });
+  api.env.get = () => new Promise((r) => waiting.push(r));
+  api.network.openUrl = (u) => { opened.push(u); return Promise.resolve(); };
+  loadPlugin().activate(api);
+  const connecting = api.handlers.uiActions["lastfm-connect"]();
+  await settle();
+  assert.deepEqual(opened, []);
+  giveKey();
+  await connecting;
+  assert.equal(opened.length, 1);
+  assert.match(opened[0], /api_key=test-key/);
+});
+
+test("Connect without a key in the build fails, saying so", async () => {
+  const api = makeMockApi({ fetch: lastfm() });
+  api.env.get = () => Promise.resolve(null);
+  loadPlugin().activate(api);
+  await settle();
+  await assert.rejects(api.handlers.uiActions["lastfm-connect"](), /no Last.fm API key/);
+});
+
+test("a Disconnect before the stored session is read keeps it signed out", async () => {
+  let giveSession;
+  const api = makeMockApi({ fetch: lastfm() });
+  const get = api.storage.get;
+  api.storage.get = (k) => (k === "lastfm_session" ? new Promise((r) => (giveSession = r)) : get(k));
+  loadPlugin().activate(api);
+  await settle();
+  api.handlers.uiActions["lastfm-disconnect"]();
+  giveSession({ sessionKey: "sk", username: "alice" });
+  await settle();
+  assert.ok(!api.accountStates.some((s) => s.state === "signedIn"), JSON.stringify(api.accountStates));
+});

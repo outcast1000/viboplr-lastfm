@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.12.1
+- **Connect waits for the API key.** Pressed while the plugin was still starting, it opened Last.fm's sign-in page with no key. A build of Viboplr without a Last.fm key now says so instead.
+- The plugin hands its start to the app (`activate` returns it), so the app keeps its Connect / Disconnect buttons unavailable until the key and your session are read.
+- A Disconnect pressed in that first moment stays disconnected: the stored session, read just after, no longer signs you back in.
+
 ## v1.12.0
 - Tells Viboplr who is connected (`contributes.account` + `api.account.set`), so the app can list your Last.fm account — name, profile picture, a link to your Last.fm page — under **Settings → Accounts** (and Vibo Mobile on its Accounts page), with Connect / Disconnect buttons that run this plugin's own. A session Last.fm rejects (error 9/14) shows there as expired, so you know to connect again. The picture comes from one `user.getInfo` call after connecting and is kept with the session. Connect / Disconnect stay in this plugin's settings too. Older Viboplr versions ignore all of this.
 
