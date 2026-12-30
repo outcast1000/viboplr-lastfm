@@ -1,52 +1,41 @@
 # Vibo Last.fm Plugin
 
-Scrobbling, Now Playing updates, history and loved-track import, and Last.fm
-metadata for [Vibo](https://github.com/outcast1000/viboplr).
+Scrobbling and Now Playing on Last.fm for [Vibo](https://github.com/outcast1000/viboplr).
 
 Plugin id: `lastfm`. Runs in Vibo's worker runtime.
+
+## Scrobbling only (since 2.0.0)
+
+Since 2026-12-01 Last.fm refuses every API *read* (artist/album/track/tag/chart/user
+getters, searches) with `403 {"error":33,"message":"Pro Required …"}` unless the
+owner of the API key has a Pro subscription. Writes still work. So the plugin only
+writes: `track.scrobble`, `track.updateNowPlaying`, and `auth.getSession` for
+sign-in. Version 2.0.0 removed every feature that read Last.fm (information types,
+radio, Play the Full Album, auto-continue, Cmd+K search, the Plays Now Playing item,
+the Home shelf, the assistant's `recent_scrobbles` / `top_charts`) and the ones the
+Community plugin replaces (love sync, loved-tracks and history imports).
+
+Error 33 is reported in words ("Last.fm now requires a Pro subscription for this")
+wherever it surfaces, never as an empty error.
 
 ## What it contributes
 
 - **Scrobbler.** Scrobbles plays and sends Now Playing. It gets its row in
-  Settings → Playback → Scrobbling like any scrobbler; that row is its on/off.
-- **Love sync.** Liking a track in Vibo loves it on Last.fm; taking the like away
-  (to neutral or to disliked) unloves it (`api.library.onLikeChanged`).
-- **Imports.** Scrobble history into Vibo's History, loved tracks as likes; both
-  optionally on a schedule.
-- **Information types:** `artist_bio`, `artist_stats`, `artist_top_tracks`,
-  `similar_artists`, `album_wiki`, `album_track_popularity`, `track_info`,
-  `track_tags`, `similar_tracks`.
-- **Search provider** `lastfm`: a "Search “x” on Last.fm" row in Vibo's search
-  (Cmd+K). Picking it runs `artist.search`, `album.search` and `track.search`;
-  artists and albums open Vibo's own pages by name, tracks play through the
-  stream resolvers (Last.fm has no audio). Hosts without artist/album support
-  show the tracks only.
-- **Discovery** for music you don't own: a **"Start radio"** action on tracks
-  and artists (`playWithBackfill`: the seed plays at once, `track.getSimilar`
-  or similar artists' top tracks fill in behind it), and a **"From Last.fm"
-  Home shelf** (`lastfm-mixes`) of mixes seeded from local history (or, signed
-  in with none yet, the Last.fm account's) — similar songs, artist mixes
-  (`partial` cards resolved on play), tag mixes; with nothing to seed from,
-  Trending plus two of `chart.getTopTags`. Mix lookups are memoized in memory
-  only and never written to plugin storage; top tracks and similar artists
-  reuse the Top Songs / Similar Artists tabs' stored responses when present. Both are offered only while a plugin stream resolver is running
-  (`api.plugins.list()`, permission `plugins:call`): every track is
-  metadata-only.
-- **Auto-continue provider** (`api.playback.onAutoContinue`, declared as
-  `contributes.autoContinue`): similar songs to the current track (one pick in
-  four seeded from the session's first track, against drift), the artist's mix
-  for an unknown song; null for a video-only queue or with no playback source.
-  Feature-detected, so older hosts simply never ask.
-- **Now Playing info item** `scrobbles` ("Listeners"), the **"Play the Full
-  Album"** track action, a **Settings panel** (connect, import, schedules), and
-  three read-only **assistant tools**: `account_status`, `recent_scrobbles`,
-  `top_charts`.
+  Settings → Playback → Scrobbling like any scrobbler; that row is its on/off, and
+  the `ScrobbleReport` each play returns is its status line there.
+- **Account** (`contributes.account`, `api.account.set`): who is connected, for the
+  app's Accounts list, with Connect / Disconnect. The username comes from the
+  session; nothing is read from Last.fm.
+- **Settings panel**: connect / disconnect, the profile link.
+- **Assistant tool** `account_status`: connected or not, the username and the
+  profile URL, answered from the stored session. The instructions tell an
+  assistant to read the user's Last.fm data on last.fm in a browser and to import
+  it with the app's own `import_likes` / `import_plays`.
 
 ## Built in, and released here
 
-This plugin is **bundled with Vibo** and on by default, because so much of the
-app leans on it (bios, similar artists, community tags in every tag editor,
-the Listeners item). Its source lives here, not in the app repo.
+This plugin is **bundled with Vibo** and on by default, so scrobbling to Last.fm
+works out of the box. Its source lives here, not in the app repo.
 
 - The app ships a **pinned copy of a release from this repo**, files unchanged:
   `src-tauri/plugins/lastfm/` holds the release's `manifest.json`, `index.js` and
@@ -96,6 +85,4 @@ node --test     # or: npm test
 
 Zero-dependency: loads the real `index.js` in a sandbox and drives `activate()`
 through a mocked `api` (no network). CI runs it, and a release won't publish
-unless it passes. The app repo also runs its own check of the bundled copy
-(`src/__tests__/lastfmLoveSync.test.ts`), so a host change to the like or
-scrobble contract still fails app CI.
+unless it passes.

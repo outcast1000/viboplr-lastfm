@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.0.0
+- **Last.fm is now scrobbling only.** Since December 1, 2026 Last.fm refuses every request to read its data unless the app's API key belongs to a paid Pro account, so everything that read Last.fm had stopped working (it showed nothing, or an empty error). What's left, and works: scrobbling, Now Playing, and Connect / Disconnect.
+- A scrobble Last.fm refuses for that reason now says "Last.fm now requires a Pro subscription for this" in Settings → Playback → Scrobbling, and a refused sign-in says it in this plugin's settings.
+- Removed: the artist / album / track tabs (About, Stats, Top Songs, Similar Artists, Review, Track Popularity, Track Stats, Community Tags, Similar Tracks), **Start radio** and **Play the Full Album**, auto-continue suggestions, the Cmd+K Last.fm search, the **Plays (Last.fm)** Now Playing item, and the **From Last.fm** Home shelf. Spotify, Genius and the app's own features cover most of them.
+- Removed what the Community plugin replaces: loving / unloving on Last.fm when you like a song, the loved-tracks import and the scrobble-history import, with their schedules. Their stored settings are cleared once on update. To bring your Last.fm loves and history into Vibo, ask an AI assistant connected to Vibo: it can read them on last.fm and import them.
+- AI assistants: `account_status` names your Last.fm profile page and asks Last.fm nothing; `recent_scrobbles` and `top_charts` are gone, and the instructions send the assistant to last.fm in a browser for your Last.fm data.
+- Needs fewer permissions: no library, playback-control or plugin access.
+
 ## v1.12.1
 - **Connect waits for the API key.** Pressed while the plugin was still starting, it opened Last.fm's sign-in page with no key. A build of Viboplr without a Last.fm key now says so instead.
 - The plugin hands its start to the app (`activate` returns it), so the app keeps its Connect / Disconnect buttons unavailable until the key and your session are read.

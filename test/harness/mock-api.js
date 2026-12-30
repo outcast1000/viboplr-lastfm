@@ -28,6 +28,8 @@ function makeMockApi(opts) {
   const backfills = [];
   const played = [];
   const storageWrites = [];
+  const storageDeletes = [];
+  const unregistered = [];
   // What the plugin reported through api.account.set, in order.
   const accountStates = [];
 
@@ -45,6 +47,8 @@ function makeMockApi(opts) {
     backfills,
     played,
     storageWrites,
+    storageDeletes,
+    unregistered,
     accountStates,
     appVersion: "9.9.9",
     log: function () {},
@@ -59,7 +63,7 @@ function makeMockApi(opts) {
         return Promise.resolve(null);
       },
       set: function (key, value) { storageWrites.push(key); stored[key] = value; return Promise.resolve(null); },
-      delete: ok,
+      delete: function (key) { storageDeletes.push(key); delete stored[key]; return Promise.resolve(null); },
     },
     network: {
       fetch: function (url, init) {
@@ -134,7 +138,7 @@ function makeMockApi(opts) {
     },
     scheduler: {
       register: ok,
-      unregister: ok,
+      unregister: function (id) { unregistered.push(id); return Promise.resolve(null); },
       complete: ok,
       onDue: function (id, h) { handlers.scheduler[id] = h; return function () {}; },
     },

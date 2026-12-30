@@ -59,19 +59,15 @@ test("reports signed out at activation when there is no session", async () => {
   assert.deepEqual(api.accountStates, [{ state: "signedOut" }]);
 });
 
-test("reports the stored user at activation, then adds the profile picture", async () => {
+test("reports the stored user at activation, and asks Last.fm nothing (user.getInfo is refused now)", async () => {
   const api = await activated({ session: { sessionKey: "sk", username: "alice" }, fetch: lastfm() });
-  assert.deepEqual(api.accountStates[0], {
-    state: "signedIn",
-    user: { name: "alice", url: "https://www.last.fm/user/alice" },
-  });
-  assert.deepEqual(api.accountStates[api.accountStates.length - 1], {
-    state: "signedIn",
-    user: { name: "alice", url: "https://www.last.fm/user/alice", avatarUrl: AVATAR },
-  });
+  assert.deepEqual(api.accountStates, [
+    { state: "signedIn", user: { name: "alice", url: "https://www.last.fm/user/alice" } },
+  ]);
+  assert.deepEqual(api.fetchCalls, []);
 });
 
-test("a stored picture is reused, not fetched again", async () => {
+test("a picture an earlier version stored is still shown", async () => {
   const api = await activated({ session: { sessionKey: "sk", username: "alice", avatarUrl: AVATAR }, fetch: lastfm() });
   assert.equal(api.fetchCalls.some((c) => c.url.indexOf("user.getInfo") >= 0), false);
   assert.deepEqual(api.accountStates, [
@@ -79,14 +75,27 @@ test("a stored picture is reused, not fetched again", async () => {
   ]);
 });
 
-test("reports the user after connecting", async () => {
+test("reports the user after connecting, from the session alone", async () => {
   const api = await activated({ fetch: lastfm() });
   api.handlers.deepLink("viboplr://lastfm-callback?token=t1");
   await settle();
-  const last = api.accountStates[api.accountStates.length - 1];
-  assert.equal(last.state, "signedIn");
-  assert.equal(last.user.name, "alice");
-  assert.equal(last.user.avatarUrl, AVATAR);
+  assert.deepEqual(api.accountStates[api.accountStates.length - 1], {
+    state: "signedIn",
+    user: { name: "alice", url: "https://www.last.fm/user/alice" },
+  });
+  assert.equal(api.fetchCalls.some((c) => c.url.indexOf("user.getInfo") >= 0), false);
+});
+
+test("a sign-in Last.fm refuses with error 33 says so in the settings panel", async () => {
+  const api = await activated({
+    fetch: (url, init) => (url.indexOf("auth.getSession") >= 0
+      ? json({ error: 33, message: "Pro Required" })
+      : lastfm()(url, init)),
+  });
+  api.handlers.deepLink("viboplr://lastfm-callback?token=t1");
+  await settle();
+  assert.match(JSON.stringify(api.viewData["lastfm-settings"]), /Couldn't connect: Last.fm now requires a Pro subscription for this/);
+  assert.ok(!api.accountStates.some((s) => s.state === "signedIn"));
 });
 
 test("Disconnect reports signed out", async () => {
@@ -101,7 +110,7 @@ test("a session Last.fm rejects (error 9) is reported expired, keeping the user"
     session: { sessionKey: "sk", username: "alice", avatarUrl: AVATAR },
     fetch: lastfm({ error: 9, message: "Invalid session key" }),
   });
-  api.handlers.likeChanged({ kind: "track", name: "Jóga", artistName: "Björk", liked: 1, previous: 0 });
+  await api.handlers.scrobbled({ title: "Jóga", artist_name: "Björk" });
   await settle();
   const last = api.accountStates[api.accountStates.length - 1];
   assert.equal(last.state, "expired");
@@ -112,8 +121,6 @@ test("a session Last.fm rejects (error 9) is reported expired, keeping the user"
 test("runs on a host without api.account", async () => {
   const api = await activated({ noAccount: true, session: { sessionKey: "sk", username: "alice" }, fetch: lastfm() });
   assert.equal(api.account, undefined);
-  // No user.getInfo just for a picture nobody will show.
-  assert.equal(api.fetchCalls.some((c) => c.url.indexOf("user.getInfo") >= 0), false);
   api.handlers.uiActions["lastfm-disconnect"]();
   await settle();
 });
